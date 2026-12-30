@@ -204,14 +204,20 @@ namespace Utility.CommandLine
     public class Arguments
     {
         /// <summary>
+        ///     A negative decimal is unambiguous. Require '=' or ':' before a negative integer
+        ///     because a space followed by '-4' can introduce a numeric short option.
+        /// </summary>
+        private const string NegativeNumberRegEx = @"(?:-[0-9]*\.[0-9]+(?:[eE][+-]?[0-9]+)?|(?<=[=:])-[0-9]+)(?=\s|$)";
+
+        /// <summary>
         ///     The regular expression with which to parse the command line string.
         /// </summary>
-        private const string ArgumentRegExWithoutForwardSlash = "(?:[-]{1,2})([^=: ]+)[=: ]?([^-'\"]\\S*|\\\"[^\"]*\\\"|\\\'[^']*\\\')?|([^ ([^'\\\"]+|\"[^\\\"]+\"|\\\'[^']+\\\')";
+        private const string ArgumentRegExWithoutForwardSlash = "(?:[-]{1,2})([^=: ]+)[=: ]?(" + NegativeNumberRegEx + "|[^-'\"]\\S*|\\\"[^\"]*\\\"|\\\'[^']*\\\')?|([^ ([^'\\\"]+|\"[^\\\"]+\"|\\\'[^']+\\\')";
 
         /// <summary>
         ///     The regular expression with which to parse the command line string, including the ability to specify forward slashes.
         /// </summary>
-        private const string ArgumentRegExWithForwardSlash = "(?:[-]{1,2}|\\/)([^=: ]+)[=: ]?([^-'\"\\/]\\S*|\\\"[^\"]*\\\"|\\\'[^']*\\\')?|([^ ([^'\\\"]+|\"[^\\\"]+\"|\\\'[^']+\\\')";
+        private const string ArgumentRegExWithForwardSlash = "(?:[-]{1,2}|\\/)([^=: ]+)[=: ]?(" + NegativeNumberRegEx + "|[^-'\"\\/]\\S*|\\\"[^\"]*\\\"|\\\'[^']*\\\')?|([^ ([^'\\\"]+|\"[^\\\"]+\"|\\\'[^']+\\\')";
 
         /// <summary>
         ///     The regular expression with which to parse argument-value groups.
@@ -608,7 +614,7 @@ namespace Utility.CommandLine
 
             foreach (var arg in argumentList)
             {
-                var info = argumentInfo.SingleOrDefault(i => (i.ShortName != default && i.ShortName.ToString(CultureInfo.InvariantCulture) == arg.Key) || i.LongName == arg.Key);
+                var info = argumentInfo.SingleOrDefault(i => (i.ShortName != default(char) && i.ShortName.ToString(CultureInfo.InvariantCulture) == arg.Key) || i.LongName == arg.Key);
 
                 if (info != default(ArgumentInfo))
                 {

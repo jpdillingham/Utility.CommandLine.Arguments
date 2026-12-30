@@ -96,6 +96,8 @@ The argument name may be a single character when using short names, or any alpha
 
 The value delimiter may be an equals sign, a colon, or a space.
 
+Negative decimals can follow a space, for example `--max -1.25`. To pass a negative integer, use `--max=-4`, `--max:-4` or `--max "-4"`. A separate `-4` is a short option.
+
 Values may be any alphanumeric sequence, however if a value contains a space it must be enclosed in either single or double quotes.
 
 Any word, or phrase enclosed in single or double quotes, will be parsed as an operand.  The official specification requires operands to appear last, however this library will parse them in any position, unless it immediately follows an argument, in which case it is parsed as that argument's value.

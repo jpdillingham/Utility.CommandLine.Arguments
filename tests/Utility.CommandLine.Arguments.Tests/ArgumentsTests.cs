@@ -840,6 +840,82 @@ namespace Utility.CommandLine.Tests
     }
 
     [Collection("Arguments")]
+    public class NegativeNumberTests
+    {
+        [Argument('1', "max")]
+        private static double Max { get; set; }
+
+        [Argument('b', "bool")]
+        private static bool Bool { get; set; }
+
+        [Theory]
+        [InlineData("-1 -2.5", -2.5)]
+        [InlineData("-1 -1.5e-3", -0.0015)]
+        [InlineData("--max=-2.0E+2", -200.0)]
+        [InlineData("--max -1.25", -1.25)]
+        [InlineData("-a1 -.5", -0.5)]
+        [InlineData("--max=-42", -42.0)]
+        [InlineData("-1:-3", -3.0)]
+        [InlineData("--max \"-4\"", -4.0)]
+        public void PopulateNegativeValue(string commandLine, double expected)
+        {
+            Arguments.Populate(GetType(), commandLine);
+
+            Assert.Equal(expected, Max);
+        }
+
+        [Fact]
+        public void PopulateNumericOptionAfterBooleanFlag()
+        {
+            Arguments.Populate(GetType(), "-b -1 -2.5");
+
+            Assert.True(Bool);
+            Assert.Equal(-2.5, Max);
+        }
+
+        [Fact]
+        public void ParsePreservesNumericShortOptionsAndExplicitOperands()
+        {
+            var result = Arguments.Parse("-ab -1 -4 4 -- -2.5", (ArgumentParseOptions)null);
+
+            Assert.Equal(string.Empty, result["a"]);
+            Assert.Equal(string.Empty, result["b"]);
+            Assert.Equal(string.Empty, result["1"]);
+            Assert.Equal("4", result["4"]);
+            Assert.Equal("-2.5", Assert.Single(result.OperandList));
+        }
+
+        [Fact]
+        public void ParsePreservesDigitAndLetterGroups()
+        {
+            var result = Arguments.Parse("--flag -1e3 value");
+
+            Assert.Equal(string.Empty, result["flag"]);
+            Assert.Equal(string.Empty, result["1"]);
+            Assert.Equal(string.Empty, result["e"]);
+            Assert.Equal("value", result["3"]);
+        }
+
+        [Fact]
+        public void ParseCombinesNegativeValuesWithForwardSlashEnabled()
+        {
+            var previous = Arguments.EnableForwardSlash;
+            try
+            {
+                Arguments.EnableForwardSlash = true;
+                var result = Arguments.Parse("/max -1.25 /max:-2 /max=-3", options => options.CombineAllMultiples = true);
+
+                Assert.Equal(new object[] { "-1.25", "-2", "-3" }, (List<object>)result["max"]);
+                Assert.Empty(result.OperandList);
+            }
+            finally
+            {
+                Arguments.EnableForwardSlash = previous;
+            }
+        }
+    }
+
+    [Collection("Arguments")]
     public class TestClassWithNoProperties
     {
         [Fact]
